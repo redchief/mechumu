@@ -74,7 +74,7 @@ truncate -s 64M "$EFI_CODE_PADDED"
 
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64)  ACCEL=(-accel hvf -cpu host) ;;
-    Linux-aarch64) ACCEL=(-accel kvm -cpu host) ;;
+    Linux-aarch64) [[ -w /dev/kvm ]] && ACCEL=(-accel kvm -cpu host) || ACCEL=(-accel tcg -cpu max) ;;  # no KVM (CI runners): slow
     *)             ACCEL=(-accel tcg -cpu max) ;;  # x86 hosts: full emulation, slow
 esac
 

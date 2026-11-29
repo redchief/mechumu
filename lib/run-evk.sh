@@ -17,7 +17,7 @@ qemu-img create -q -f qcow2 -b "$PWD/$IMAGE" -F qcow2 "$OVERLAY" 8G
 
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64)  ACCEL=(-accel hvf -cpu host) ;;
-    Linux-aarch64) ACCEL=(-accel kvm -cpu host) ;;
+    Linux-aarch64) [[ -w /dev/kvm ]] && ACCEL=(-accel kvm -cpu host) || ACCEL=(-accel tcg) ;;
     *)             ACCEL=(-accel tcg) ;;  # the model's own Cortex-A53s; boot takes minutes
 esac
 
