@@ -96,6 +96,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-system-arm qemu-utils qemu-efi-aarch64 xxd
+          # mechumu run hands ~/.ssh/id_*.pub to the guest; the runner has none, so shell/push get denied.
+          ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
 
       - name: Run end-to-end smoke test
         # GitHub's arm64 runners have no /dev/kvm, so the guest runs under TCG: allow 10x the time.
