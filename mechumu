@@ -2,7 +2,10 @@
 # mechumu: a virtual Mecha Comet on QEMU. See README.md.
 set -euo pipefail
 
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# Follow symlinks, so a link on PATH (ln -s .../mechumu ~/.local/bin/) works from any project.
+src=${BASH_SOURCE[0]}
+while [[ -L $src ]]; do d=$(cd "$(dirname "$src")" && pwd); src=$(readlink "$src"); [[ $src == /* ]] || src=$d/$src; done
+HERE=$(cd "$(dirname "$src")" && pwd)
 export MECHUMU_OUT=${MECHUMU_OUT:-$HERE/out}
 
 usage() {
@@ -22,6 +25,8 @@ usage: mechumu [--device <name>] <command> [options]
       | light <lux> | tilt <pitch> <roll> | accel|gyro <x> <y> <z> | heading <degrees> | sensors | iio | sound
       | tap <x> <y> | swipe <x1> <y1> <x2> <y2> [ms] | screenshot [file.png]
         Drive the running Virtual Comet's battery, connector pins, CAN bus, buttons, sensors and screen.
+  wait [<seconds, default 180>]
+        Block until the running Virtual Comet's graphical session is up (for scripts and IDE tasks).
   stop
         Save the running Virtual Comet and quit (Quick Boot): the next 'mechumu run' resumes it.
   ext attach <keyboard|gamepad|io-breakout|model.py> | detach | status | <command...>
@@ -106,6 +111,16 @@ case $cmd in
     ctl) exec python3 "$HERE/lib/ctl.py" "$@" ;;
     ext) exec python3 "$HERE/lib/ctl.py" --hub "$@" ;;
     stop) exec python3 "$HERE/lib/ctl.py" --hub stop ;;
+    wait)
+        [[ ${1:-180} =~ ^[0-9]+$ ]] || { echo "usage: mechumu wait [<seconds>]" >&2; exit 2; }
+        end=$((SECONDS + ${1:-180}))
+        # Ready = SSH answers and the session's Wayland socket exists (what 'launch' needs).
+        until ssh "${SSH_OPTS[@]}" -o ConnectTimeout=2 -o BatchMode=yes root@localhost \
+                'ls /run/user/*/wayland-[0-9]* 2>/dev/null | grep -qv "\.lock$"' 2>/dev/null; do
+            (( SECONDS < end )) || { echo "mechumu wait: not ready after ${1:-180}s" >&2; exit 1; }
+            sleep 2
+        done
+        echo "mechumu: ready" ;;
     shell) [[ $# -gt 0 ]] && guest root@localhost "$@" || guest -t root@localhost ;;  # like adb shell: a shell line
     logs)
         [[ $# -le 1 && ${1:-x} =~ ^[A-Za-z0-9_.@-]+$ ]] || { echo "usage: mechumu logs [<name>]" >&2; exit 2; }
