@@ -2,19 +2,20 @@
 # Boots the Virtual Comet headless and drives every simulated device through `mechumu ctl` and every
 # built-in extension through `mechumu ext`, end to end through the guest, then saves and resumes it
 # (Quick Boot). Needs out/ (`mechumu build`). Boots --cold, so it discards a state saved by `mechumu stop`.
-# Usage: tests/smoke.sh
+# Usage: tests/smoke.sh   (MECHUMU_SMOKE_SLOW=<n> multiplies the time limits, for hosts without KVM/HVF)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+SLOW=${MECHUMU_SMOKE_SLOW:-1}
 
 # Another Virtual Comet would answer for this one: they share the hub's sockets and ports.
 ! ./mechumu ctl usb >/dev/null 2>&1 || { echo "FAIL: a Virtual Comet is already running; stop it first (mechumu stop)"; exit 1; }
 log=$(mktemp -t mechumu-smoke.XXXXXX)
 ./mechumu run --headless --cold </dev/null >"$log" 2>&1 &
 qemu=$!
-trap 'kill $qemu 2>/dev/null || true; rm -f "$log"' EXIT
+trap 's=$?; kill $qemu 2>/dev/null || true; (( s )) || rm -f "$log"' EXIT  # keep the serial log on failure
 
 echo "booting (serial log: $log)"
-for _ in $(seq 60); do
+for _ in $(seq $((60 * SLOW))); do
     ./mechumu ctl usb 2>/dev/null | grep -q "Comet extension connector" && break  # guest up, connector attached
     kill -0 $qemu 2>/dev/null || { cat "$log"; echo "FAIL: qemu exited"; exit 1; }
     sleep 2
@@ -74,6 +75,10 @@ expect "LED bar #......#" ext bar
 expect "ok PWM3 1000 Hz, 25% duty" ctl pwm 3 1000 25
 expect "backlight 25%" ext backlight
 expect "ok PWM3=1000Hz@25% PWM4=off" ctl pwm
+for _ in $(seq $((10 * SLOW))); do  # the USB audio card enumerates after the attach returns
+    ./mechumu ctl sound 2>/dev/null | grep -q "Comet SAI2" && break
+    sleep 1
+done
 expect "Comet SAI2" ctl sound
 expect "ok played 0.5 s" ctl i2s play
 expect "peak 50%" ext speaker
@@ -91,14 +96,14 @@ wait $qemu || true
 start=$(date +%s)
 ./mechumu run --headless </dev/null >"$log" 2>&1 &
 qemu=$!
-for _ in $(seq 60); do
+for _ in $(seq $((60 * SLOW))); do
     ./mechumu ctl iio 2>/dev/null | grep -q "dln2-adc" && ./mechumu ctl iio | grep -q opt3001 && break
     kill -0 $qemu 2>/dev/null || { cat "$log"; echo "FAIL: qemu exited on resume"; exit 1; }
     sleep 0.5
 done
 grep -q "resuming" "$log" || { echo "FAIL: booted cold instead of resuming"; exit 1; }
 took=$(( $(date +%s) - start ))
-(( took < 20 )) || { echo "FAIL: resuming took ${took}s"; exit 1; }
+(( took < 20 * SLOW )) || { echo "FAIL: resuming took ${took}s"; exit 1; }
 echo "ok   resumed in ${took}s"
 expect "opt3001" ctl iio
 expect "ok keyboard attached" ext attach keyboard
