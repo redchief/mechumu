@@ -75,6 +75,10 @@ expect "LED bar #......#" ext bar
 expect "ok PWM3 1000 Hz, 25% duty" ctl pwm 3 1000 25
 expect "backlight 25%" ext backlight
 expect "ok PWM3=1000Hz@25% PWM4=off" ctl pwm
+for _ in $(seq $((10 * SLOW))); do  # the USB audio card enumerates after the attach returns
+    ./mechumu ctl sound 2>/dev/null | grep -q "Comet SAI2" && break
+    sleep 1
+done
 expect "Comet SAI2" ctl sound
 expect "ok played 0.5 s" ctl i2s play
 expect "peak 50%" ext speaker
