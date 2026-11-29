@@ -213,6 +213,34 @@ Like `adb`, for the running Virtual Comet:
 ./mechumu kmod                         # rebuild kmod/comet-board and reload it in the running VM
 ```
 
+#### From your own project
+
+Put `mechumu` on your PATH once, then use it from your app's directory (`sdk`
+mounts the current directory, and `push`/`sync` take paths relative to it):
+
+```sh
+ln -s "$PWD/mechumu" ~/.local/bin/mechumu   # from this repo; any directory on PATH works
+```
+
+A typical edit-build-run loop for a Rust app:
+
+```sh
+cd ~/code/my_app
+mechumu run --headless &                       # or --frame in another terminal
+mechumu wait                                   # blocks until the session is up
+mechumu sdk cargo build --release              # aarch64 build, target/ in your project
+mechumu sync target/release/my_app --restart /opt/my_app   # rebuild and it reloads on screen
+```
+
+`mechumu wait` exits non-zero on timeout, so scripts and IDE tasks can chain on it.
+
+For VS Code, copy [`templates/vscode/tasks.json`](templates/vscode/tasks.json)
+into your project's `.vscode/`. It adds **Comet: boot**, **build** (the default
+build task, Cmd/Ctrl-Shift-B, with Rust errors in the Problems panel), **run app**
+(build, wait, then sync and restart on every rebuild), **logs**, **shell** and
+**stop**. It expects the binary at `target/release/<folder name>`; edit `APP` at
+the top otherwise.
+
 For kernel and OS work on the `virt` machine, pass `--kernel <path>` (and optionally
 `--initrd <path>` and `--cmdline <args>`) to `mechumu run` to boot a custom kernel
 against the guest rootfs without rebuilding the image.

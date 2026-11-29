@@ -1,0 +1,57 @@
+// VS Code tasks for a Comet app. Copy to <your project>/.vscode/tasks.json.
+// Needs mechumu on PATH (see README, "From your own project"). Assumes a Rust app whose
+// binary is named after the project folder; change APP below for anything else.
+{
+  "version": "2.0.0",
+  "options": {
+    "env": { "APP": "${workspaceFolderBasename}" }
+  },
+  "tasks": [
+    {
+      "label": "Comet: boot",
+      "type": "shell",
+      "command": "mechumu run --frame",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated" }
+    },
+    {
+      "label": "Comet: build",
+      "type": "shell",
+      "command": "mechumu sdk cargo build --release",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "Comet: run app",
+      "type": "shell",
+      "dependsOn": "Comet: build",
+      // Keeps watching: each rebuild is synced into the guest and the app restarts on screen.
+      "command": "mechumu wait && mechumu sync \"target/release/$APP\" --restart \"/opt/$APP\"",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated" }
+    },
+    {
+      "label": "Comet: logs",
+      "type": "shell",
+      "command": "mechumu logs",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated" }
+    },
+    {
+      "label": "Comet: shell",
+      "type": "shell",
+      "command": "mechumu shell",
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "focus": true }
+    },
+    {
+      "label": "Comet: stop",
+      "type": "shell",
+      "command": "mechumu stop",
+      "problemMatcher": []
+    }
+  ]
+}
