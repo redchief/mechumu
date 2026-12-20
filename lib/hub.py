@@ -345,6 +345,7 @@ class Frame(http.server.BaseHTTPRequestHandler):
     as a WebSocket. Localhost only, and only for the page itself: commands need a header a
     cross-site request can't send, the WebSocket checks Origin, and Host is checked against DNS
     rebinding; QEMU's VNC listens on a Unix socket, never on TCP."""
+    protocol_version = "HTTP/1.1"
     hub = None
 
     def log_message(self, *args):
@@ -403,6 +404,7 @@ class Frame(http.server.BaseHTTPRequestHandler):
     def handshake(self):
         """RFC 6455, just enough for the frame page."""
         key = self.headers["Sec-WebSocket-Key"].encode() + b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+        self.close_connection = True
         self.send_response(101)
         self.send_header("Upgrade", "websocket")
         self.send_header("Connection", "Upgrade")
