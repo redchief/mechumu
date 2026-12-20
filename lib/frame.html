@@ -24,6 +24,7 @@
   .screen { aspect-ratio: 1080 / 1240; background: #000; border-radius: 18px; overflow: hidden; position: relative;
             border: 9px solid #0b0b0c; box-shadow: 0 0 0 1px #000; }
   #vnc { position: absolute; inset: 0; touch-action: none; }
+  #vnc, #vnc * { cursor: default !important; }
   .screen .hint { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; color: var(--dim); text-align: center; padding: 24px;
                   background: rgba(0,0,0,.6); }
   .screen .hint[hidden] { display: none; }
